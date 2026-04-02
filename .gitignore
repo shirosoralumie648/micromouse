@@ -1,0 +1,8 @@
+.codex
+AGENTS.md
+OBJ/
+
+USER/*.uvguix.*
+USER/*.uvoptx
+USER/JLinkLog.txt
+USER/JLinkSettings.ini
