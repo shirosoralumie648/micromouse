@@ -50,6 +50,7 @@ extern uint8_t GucGoHead1;
 extern float MouseCar_V;
 extern uint16_t ucIRCheck[4];
 
+/* Keep task dumps in one place so serial diagnostics stay consistent. */
 static void mouse_app_debug_task(MouseTask task)
 {
     mouse_debug_dump_state((uint8_t)task, GmcMouse.cX, GmcMouse.cY, GucMouseDir);
@@ -109,6 +110,7 @@ static void mouse_app_reset_release_state(uint8_t *start_count, uint8_t *crosswa
     }
 }
 
+/* Matches the legacy release-mode init order before entering the loop. */
 static void mouse_app_release_init(void)
 {
     NVIC_PriorityGroupConfig(NVIC_PriorityGroup_2);
@@ -132,6 +134,10 @@ static void mouse_app_release_init(void)
     setAutoSensorCalibrate(IS_AUTO_CALIBRATE_SENSOR);
 }
 
+/*
+ * WAIT owns the operator entry combinations. Some combinations only seed the
+ * next phase indirectly, so not every branch goes through mouse_app_next_task.
+ */
 static MouseTask mouse_app_handle_wait(MouseTask current, uint8_t *start_count)
 {
     MouseAppInputs in = { false, false, false, false, false };
@@ -226,6 +232,7 @@ static MouseTask mouse_app_handle_wait(MouseTask current, uint8_t *start_count)
     return current;
 }
 
+/* START reshapes the entry corridor before handing control to maze search. */
 static MouseTask mouse_app_handle_start(MouseTask current, uint8_t *crossway_index)
 {
     uint8_t ucTemp = 0;
@@ -284,6 +291,7 @@ static MouseTask mouse_app_handle_start(MouseTask current, uint8_t *crossway_ind
     return current;
 }
 
+/* Search completion always saves the discovered map before returning home. */
 static MouseTask mouse_app_handle_maze_search(MouseTask current)
 {
     MouseAppInputs in = { false, false, false, true, true };
@@ -319,6 +327,7 @@ static MouseTask mouse_app_handle_maze_search(MouseTask current)
     return mouse_app_next_task(current, &in);
 }
 
+/* SPURT is the only path that emits MAP_LOAD and MAP_DUMP diagnostics today. */
 static MouseTask mouse_app_handle_spurt(MouseTask current)
 {
     StartGet();
@@ -410,6 +419,7 @@ int mouse_app_run_release_loop(void)
 
 int mouse_app_run_release_loop(void)
 {
+    /* Host-side builds keep the symbol available but cannot run the board loop. */
     return -1;
 }
 

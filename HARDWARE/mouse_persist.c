@@ -15,6 +15,7 @@
 typedef char mouse_persist_image_word_aligned[
     (sizeof(MazePersistImage) % sizeof(uint32_t)) == 0u ? 1 : -1];
 
+/* Small standalone CRC keeps the image format testable off-board. */
 static uint32_t mouse_persist_crc32(const uint8_t *data, size_t length)
 {
     uint32_t crc = 0xFFFFFFFFu;
@@ -91,6 +92,7 @@ bool mouse_persist_save_map(const uint8_t map[MAZETYPE][MAZETYPE])
     MazePersistImage image;
     MazePersistImage verify_image;
 
+    /* Read-back verification prevents release mode from trusting partial writes. */
     mouse_persist_build_image(&image, map);
     STMFLASH_Write(MAPE_SAVE_ADDRESS, (uint32_t *)&image, MOUSE_PERSIST_WORD_COUNT);
     STMFLASH_Read(MAPE_SAVE_ADDRESS, (uint32_t *)&verify_image, MOUSE_PERSIST_WORD_COUNT);
