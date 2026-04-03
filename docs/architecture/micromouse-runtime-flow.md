@@ -17,8 +17,8 @@ Startup begins in `main()` in `USER/main.c`. For the current release path, `main
 在 release 主循环中，前台每轮先调用 `mouse_runtime_foreground_tick()`，然后按任务状态机处理业务流程。
 In the release loop, each foreground iteration first calls `mouse_runtime_foreground_tick()`, then advances the task-state flow.
 
-`mouse_app_next_task()` 参与 release 状态推进，覆盖 `WAIT`, `START`, `MAZESEARCH`, `SPURTL` 这组状态的常规流转；当前 release 流程里也仍有直接赋值和提前返回，不是所有跳转都只经过这个 helper。
-`mouse_app_next_task()` participates in release-state progression and covers the common flow across `WAIT`, `START`, `MAZESEARCH`, and `SPURTL`; the current release flow still has direct assignments and early returns, so not every transition goes only through this helper.
+`mouse_app_next_task()` 参与 release 状态推进，负责 `WAIT -> START`、`START -> MAZESEARCH`，以及 `MAZESEARCH` 向 `SPURTL` 的交接；当前 release 流程里也仍有直接赋值和提前返回，因此不是所有跳转都只经过这个 helper，`SPURTL` 的完整行为也不由它定义。
+`mouse_app_next_task()` participates in release-state progression and handles `WAIT -> START`, `START -> MAZESEARCH`, and the handoff from `MAZESEARCH` toward `SPURTL`; the current release flow still has direct assignments and early returns, so not every transition goes only through this helper, and it does not define the full `SPURTL` behavior.
 
 ## 中断保留职责 / ISR Keep List
 `SysTick_Handler()` 只调用 `mouse_runtime_isr_tick()`，避免在中断里叠加额外维护逻辑。
@@ -35,8 +35,8 @@ In the release loop, each foreground iteration first calls `mouse_runtime_foregr
 Current foreground responsibilities include `low_Battrey_Warning(MouseCar_V)` and heartbeat GPIO toggling.
 
 ## 模块边界 / Module Boundaries
-`mouse_app.*`: 负责任务状态机与流程编排，承载 release 主循环行为；其中 `mouse_app_next_task()` 负责 `WAIT/START/MAZESEARCH/SPURTL` 的一部分常规流转，但并不覆盖全部跳转。
-`mouse_app.*`: owns task-state orchestration and hosts release-loop flow; `mouse_app_next_task()` handles part of the common `WAIT/START/MAZESEARCH/SPURTL` progression, but it does not cover every transition.
+`mouse_app.*`: 负责任务状态机与流程编排，承载 release 主循环行为；其中 `mouse_app_next_task()` 负责 `WAIT -> START`、`START -> MAZESEARCH` 和 `MAZESEARCH` 向 `SPURTL` 的交接，但并不覆盖全部跳转，也不单独定义全部 `SPURTL` 行为。
+`mouse_app.*`: owns task-state orchestration and hosts release-loop flow; `mouse_app_next_task()` handles `WAIT -> START`, `START -> MAZESEARCH`, and the handoff from `MAZESEARCH` toward `SPURTL`, but it does not cover every transition or define all `SPURTL` behavior on its own.
 
 `mouse_runtime.*`: 负责执行边界划分，提供 `mouse_runtime_isr_tick()` 与 `mouse_runtime_foreground_tick()` 两个入口，分别对应 realtime 与 foreground。
 `mouse_runtime.*`: defines execution boundaries with `mouse_runtime_isr_tick()` and `mouse_runtime_foreground_tick()` for realtime and foreground paths.
