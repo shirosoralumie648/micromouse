@@ -26,6 +26,7 @@ Micromouse 在 STM32F407 上运行，围绕 DFS 最短路径与迷宫导航算�
 ## 文档导航 / Documentation Index
 - [微鼠运行架构流程](docs/architecture/micromouse-runtime-flow.md) / Runtime architecture flow summary.
 - [硬件回归检查表](docs/hardware/regression-checklist.md) / Hardware regression checklist for board-level verification.
+- [项目演进](docs/history/micromouse-project-history.md) / Cleaned milestone history and relation to the current refactor.
 
 ## 项目演进摘要 / Project Evolution Summary
-该仓库以“训练-持久化-主程序”闭环驱动，持续向可重复的轴控与传感配置收敛。秉承“设备闭环、文档先行”的理念，重点保持目录清晰、文档可追踪。 / The repo stays on a training-persistence-main loop, converging toward repeatable motion and sensor configurations, while preserving clear layouts and traceable docs.
+项目早期经历了链表路线存储、动态数组路线存储，以及最近一次围绕运行时边界、参数管理和地图持久化的模块整理。更完整的阶段演进、当时遗留问题和与当前架构的关系见[项目演进](docs/history/micromouse-project-history.md)。 / The project moved from linked-list route storage to dynamic-array storage and then to the recent runtime-boundary and persistence cleanup; see [Project History](docs/history/micromouse-project-history.md) for the cleaned milestone timeline and how it relates to the current architecture.
