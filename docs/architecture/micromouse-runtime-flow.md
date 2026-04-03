@@ -1,21 +1,24 @@
 # Micromouse Runtime Flow / 电脑鼠运行时流程
 
 ## 运行总览 / Runtime Overview
-当前运行时划分为两条执行路径: 一条是 `SysTick_Handler()` 进入的实时路径，另一条是前台主循环路径。
-The runtime is split into two execution paths: a realtime path from `SysTick_Handler()` and a foreground main-loop path.
+本文只描述当前 release 路径的运行边界，不覆盖 `USER/main.c` 中其余 debug 入口，也不枚举仓库里的其他中断处理函数。
+This note only describes the current release-path runtime boundaries. It does not cover the other debug entrypoints in `USER/main.c` or enumerate other interrupt handlers in the repo.
 
-实时路径只保留必须按固定节拍执行的控制逻辑；前台路径负责低频维护和任务状态推进。
-The realtime path keeps only fixed-cadence control logic; the foreground path handles low-frequency maintenance and task progression.
+在这条 release 路径里，运行时分为两条主要执行路径: 一条是 `SysTick_Handler()` 进入的实时路径，另一条是前台主循环路径。
+Within this release path, the runtime is split into two main execution paths: a realtime path from `SysTick_Handler()` and a foreground main-loop path.
+
+实时路径只保留必须按固定节拍执行的控制逻辑；前台路径负责低频维护和 release 任务推进。
+The realtime path keeps only fixed-cadence control logic; the foreground path handles low-frequency maintenance and release-task progression.
 
 ## 启动与主循环路径 / Startup and Main-Loop Path
-启动入口在 `USER/main.c` 的 `main()`。当 `MOUSE_RESEASE` 使能时，`main()` 进入 `mouse_app_run_release_loop()`。
-Startup begins in `main()` in `USER/main.c`. When `MOUSE_RESEASE` is enabled, `main()` enters `mouse_app_run_release_loop()`.
+启动入口在 `USER/main.c` 的 `main()`。对当前 release 路径来说，当 `MOUSE_RESEASE` 使能时，`main()` 进入 `mouse_app_run_release_loop()`；同一个入口函数里仍保留其他非 release 分支。
+Startup begins in `main()` in `USER/main.c`. For the current release path, `main()` enters `mouse_app_run_release_loop()` when `MOUSE_RESEASE` is enabled, while the same entry function still keeps other non-release branches.
 
 在 release 主循环中，前台每轮先调用 `mouse_runtime_foreground_tick()`，然后按任务状态机处理业务流程。
 In the release loop, each foreground iteration first calls `mouse_runtime_foreground_tick()`, then advances the task-state flow.
 
-任务状态推进由 `mouse_app_next_task()` 完成，状态依次围绕 `WAIT`, `START`, `MAZESEARCH`, `SPURTL`。
-Task transition logic is handled by `mouse_app_next_task()` with states `WAIT`, `START`, `MAZESEARCH`, and `SPURTL`.
+`mouse_app_next_task()` 参与 release 状态推进，覆盖 `WAIT`, `START`, `MAZESEARCH`, `SPURTL` 这组状态的常规流转；当前 release 流程里也仍有直接赋值和提前返回，不是所有跳转都只经过这个 helper。
+`mouse_app_next_task()` participates in release-state progression and covers the common flow across `WAIT`, `START`, `MAZESEARCH`, and `SPURTL`; the current release flow still has direct assignments and early returns, so not every transition goes only through this helper.
 
 ## 中断保留职责 / ISR Keep List
 `SysTick_Handler()` 只调用 `mouse_runtime_isr_tick()`，避免在中断里叠加额外维护逻辑。
@@ -32,8 +35,8 @@ Task transition logic is handled by `mouse_app_next_task()` with states `WAIT`, 
 Current foreground responsibilities include `low_Battrey_Warning(MouseCar_V)` and heartbeat GPIO toggling.
 
 ## 模块边界 / Module Boundaries
-`mouse_app.*`: 负责任务状态机与流程编排，使用 `mouse_app_next_task()` 在 `WAIT/START/MAZESEARCH/SPURTL` 之间切换，并承载 release 主循环行为。
-`mouse_app.*`: owns task-state orchestration, uses `mouse_app_next_task()` for `WAIT/START/MAZESEARCH/SPURTL` transitions, and hosts release-loop flow.
+`mouse_app.*`: 负责任务状态机与流程编排，承载 release 主循环行为；其中 `mouse_app_next_task()` 负责 `WAIT/START/MAZESEARCH/SPURTL` 的一部分常规流转，但并不覆盖全部跳转。
+`mouse_app.*`: owns task-state orchestration and hosts release-loop flow; `mouse_app_next_task()` handles part of the common `WAIT/START/MAZESEARCH/SPURTL` progression, but it does not cover every transition.
 
 `mouse_runtime.*`: 负责执行边界划分，提供 `mouse_runtime_isr_tick()` 与 `mouse_runtime_foreground_tick()` 两个入口，分别对应 realtime 与 foreground。
 `mouse_runtime.*`: defines execution boundaries with `mouse_runtime_isr_tick()` and `mouse_runtime_foreground_tick()` for realtime and foreground paths.
